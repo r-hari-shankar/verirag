@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VeriRAG — Self-Correcting Agentic RAG Assistant</title>
+<meta name="description" content="An agentic RAG research assistant that grades its own retrievals and answers. Built with LangGraph, LangChain, ChromaDB and FastAPI." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='80' font-size='80'>🔎</text></svg>" />
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <a class="brand" href="#"><span class="brand-mark">Veri</span>RAG</a>
+    <nav>
+      <a href="#demo">Demo</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#stack">Stack</a>
+      <a id="gh-link" href="https://github.com" target="_blank" rel="noopener">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="badge-row">
+    <span class="chip">LangGraph</span><span class="chip">LangChain</span>
+    <span class="chip">RAG</span><span class="chip">ChromaDB</span>
+    <span class="chip">FastAPI</span>
+  </div>
+  <h1>RAG that <em>checks its own work</em>.</h1>
+  <p class="lede">
+    VeriRAG is an agentic retrieval pipeline built as a LangGraph state machine.
+    It routes each question, grades every retrieved chunk, rewrites weak queries,
+    falls back to web search, and rejects its own answer if it isn't grounded
+    in the evidence — all visible in a live agent trace.
+  </p>
+  <div class="cta-row">
+    <a class="btn primary" href="#demo">Try the demo</a>
+    <a class="btn" href="#architecture">See the agent graph</a>
+  </div>
+</section>
+
+<section id="demo" class="section">
+  <h2>Interactive demo</h2>
+  <p class="section-sub">
+    Watch the agent's decision-making in real time. <strong>Demo mode</strong> replays
+    recorded traces from the real graph; point <strong>Live mode</strong> at a running
+    backend to query your own documents.
+  </p>
+
+  <div class="mode-bar">
+    <label class="mode-opt"><input type="radio" name="mode" value="demo" checked /> Demo mode</label>
+    <label class="mode-opt"><input type="radio" name="mode" value="live" /> Live backend</label>
+    <input id="backend-url" type="url" placeholder="http://localhost:8000" disabled />
+    <span id="backend-status"></span>
+  </div>
+
+  <div class="demo-grid">
+    <aside class="pipeline card">
+      <h3>Agent pipeline</h3>
+      <ol id="pipeline-steps">
+        <li data-node="route_question"><b>Router</b><span>classify the question</span></li>
+        <li data-node="retrieve"><b>Retrieve</b><span>vector search (ChromaDB)</span></li>
+        <li data-node="grade_documents"><b>Grade docs</b><span>LLM relevance check</span></li>
+        <li data-node="rewrite_query"><b>Rewrite query</b><span>corrective loop</span></li>
+        <li data-node="web_search"><b>Web search</b><span>fallback evidence</span></li>
+        <li data-node="generate"><b>Generate</b><span>cited answer</span></li>
+        <li data-node="generate_direct"><b>Direct answer</b><span>no retrieval needed</span></li>
+        <li data-node="grade_generation"><b>Self-check</b><span>groundedness + usefulness</span></li>
+      </ol>
+    </aside>
+
+    <div class="chat card">
+      <div id="chat-log" class="chat-log">
+        <div class="msg agent">
+          <p>Hi! I'm VeriRAG. Pick a sample question below (demo mode) or connect a live backend and ask anything about your documents.</p>
+        </div>
+      </div>
+      <div id="samples" class="samples"></div>
+      <form id="chat-form" class="chat-input">
+        <input id="chat-text" type="text" placeholder="Ask a question…" autocomplete="off" />
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="architecture" class="section">
+  <h2>The agent graph</h2>
+  <p class="section-sub">
+    A CRAG-style state machine compiled with LangGraph. Solid arrows are fixed edges;
+    dashed arrows are conditional edges decided at runtime. Both loops are bounded
+    so the agent always terminates.
+  </p>
+  <div class="card graph-card">
+    <svg viewBox="0 0 920 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LangGraph workflow diagram">
+      <defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--ink-dim)"/>
+        </marker>
+        <marker id="arr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/>
+        </marker>
+      </defs>
+      <g class="gnode" transform="translate(390,20)"><rect width="140" height="44" rx="10"/><text x="70" y="27">Router</text></g>
+      <g class="gnode" transform="translate(180,120)"><rect width="140" height="44" rx="10"/><text x="70" y="27">Retrieve</text></g>
+      <g class="gnode" transform="translate(180,220)"><rect width="140" height="44" rx="10"/><text x="70" y="27">Grade docs</text></g>
+      <g class="gnode warn" transform="translate(20,170)"><rect width="120" height="44" rx="10"/><text x="60" y="27">Rewrite query</text></g>
+      <g class="gnode warn" transform="translate(620,120)"><rect width="140" height="44" rx="10"/><text x="70" y="27">Web search</text></g>
+      <g class="gnode" transform="translate(390,320)"><rect width="140" height="44" rx="10"/><text x="70" y="27">Generate</text></g>
+      <g class="gnode ok" transform="translate(620,320)"><rect width="150" height="44" rx="10"/><text x="75" y="27">Self-check ✓</text></g>
+      <g class="gnode dim" transform="translate(680,20)"><rect width="160" height="44" rx="10"/><text x="80" y="27">Direct answer</text></g>
+      <g class="gnode end" transform="translate(800,410)"><rect width="90" height="40" rx="20"/><text x="45" y="25">END</text></g>
+
+      <path class="edge dash" d="M 400 60 C 330 80 290 95 260 118" marker-end="url(#arr)"/>
+      <path class="edge dash" d="M 532 48 C 600 70 630 90 670 118" marker-end="url(#arr)"/>
+      <path class="edge dash" d="M 532 38 C 600 38 630 38 678 40" marker-end="url(#arr)"/>
+      <path class="edge" d="M 250 164 L 250 218" marker-end="url(#arr)"/>
+      <path class="edge dash warn-e" d="M 178 240 C 130 235 110 228 95 216" marker-end="url(#arr)"/>
+      <path class="edge warn-e" d="M 78 168 C 95 145 130 132 178 138" marker-end="url(#arr)"/>
+      <path class="edge dash" d="M 322 250 C 380 270 400 290 430 318" marker-end="url(#arr)"/>
+      <path class="edge dash warn-e" d="M 322 232 C 460 200 560 170 618 148" marker-end="url(#arr)"/>
+      <path class="edge" d="M 670 165 C 620 230 540 280 510 318" marker-end="url(#arr)"/>
+      <path class="edge" d="M 532 342 L 618 342" marker-end="url(#arr)"/>
+      <path class="edge dash accent-e" d="M 660 365 C 600 400 560 390 520 366" marker-end="url(#arr-a)"/>
+      <path class="edge dash" d="M 720 365 C 760 385 790 400 805 412" marker-end="url(#arr)"/>
+      <path class="edge dash" d="M 762 64 C 800 150 830 300 845 408" marker-end="url(#arr)"/>
+      <text class="elabel" x="585" y="390">not grounded → regenerate</text>
+      <text class="elabel" x="60" y="262">irrelevant docs</text>
+      <text class="elabel" x="470" y="196">retries exhausted</text>
+    </svg>
+  </div>
+
+  <div class="cards-3">
+    <div class="card"><h3>🧭 Adaptive routing</h3><p>An LLM router sends each question to the vector store, straight to web search, or to a direct reply — retrieval only happens when it should.</p></div>
+    <div class="card"><h3>🧪 Corrective retrieval</h3><p>Every retrieved chunk is graded for relevance. If the evidence is weak, the agent rewrites the query and retries (bounded), then falls back to keyless DuckDuckGo search.</p></div>
+    <div class="card"><h3>🛡️ Groundedness gate</h3><p>Before answering, a hallucination grader verifies every claim against the retrieved context and a second grader checks the answer addresses the question. Failing drafts are regenerated.</p></div>
+  </div>
+</section>
+
+<section id="stack" class="section">
+  <h2>Engineering highlights</h2>
+  <div class="cards-3">
+    <div class="card"><h3>Deterministic agent tests</h3><p>The graph is dependency-injected (LLM, retriever, web search), so a scripted fake LLM drives every branch — rewrite loops, web fallback, hallucination regeneration — in fast, key-free unit tests.</p></div>
+    <div class="card"><h3>Zero-cost retrieval stack</h3><p>Local ONNX MiniLM embeddings + ChromaDB mean ingestion and search run without any API key, with an automatic BM25 fallback when native wheels are unavailable.</p></div>
+    <div class="card"><h3>Observable by design</h3><p>Every node appends structured trace events to graph state, streamed to the UI over SSE — the same events power this page's demo mode.</p></div>
+    <div class="card"><h3>Provider-agnostic LLM</h3><p>Auto-detects Anthropic, Groq, or OpenAI from environment keys via a single <code>init_chat_model</code> call. Swap providers without code changes.</p></div>
+    <div class="card"><h3>Bounded self-correction</h3><p>Rewrite and regeneration loops carry explicit budgets in graph state, so the agent always terminates with either a grounded answer or an honest refusal.</p></div>
+    <div class="card"><h3>One-command deploy</h3><p>Dockerfile + Render blueprint included. <code>docker run</code> with one API key env var gives you the full live backend.</p></div>
+  </div>
+</section>
+
+<footer>
+  <p>VeriRAG — built with LangGraph, LangChain, ChromaDB &amp; FastAPI.
+  <a id="gh-link-2" href="https://github.com" target="_blank" rel="noopener">Source on GitHub</a></p>
+</footer>
+
+<script src="traces.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

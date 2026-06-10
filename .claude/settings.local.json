@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python3 -m venv --without-pip .venv)",
+      "Bash(python3 -m ensurepip --version)",
+      "Bash(.venv/bin/python -m ensurepip --upgrade --default-pip)",
+      "Bash(.venv/bin/pip --version)",
+      "Bash(curl -LsSf https://astral.sh/uv/install.sh)",
+      "Bash(sh)",
+      "Bash(.venv/bin/python -m pytest tests/ -q)",
+      "Bash(.venv/bin/python -m pytest tests/test_retrieval_and_api.py -q)"
+    ]
+  }
+}

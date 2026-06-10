@@ -1,0 +1,13 @@
+# One-click deploy on Render (free tier works):
+#   https://render.com/deploy — point it at this repo, set ONE llm key.
+services:
+  - type: web
+    name: verirag-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: GROQ_API_KEY        # free tier at console.groq.com — or use
+        sync: false              # ANTHROPIC_API_KEY / OPENAI_API_KEY instead
+      - key: CORS_ORIGINS
+        value: "*"
