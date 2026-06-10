@@ -46,6 +46,13 @@ def create_llm():
     if not detected:
         return None
     provider, model = detected
+    # Keys loaded from .env live on the settings object; provider SDKs read
+    # os.environ, so export them before instantiating the client.
+    for env_name, value in (("ANTHROPIC_API_KEY", settings.anthropic_api_key),
+                            ("GROQ_API_KEY", settings.groq_api_key),
+                            ("OPENAI_API_KEY", settings.openai_api_key)):
+        if value:
+            os.environ.setdefault(env_name, value)
     from langchain.chat_models import init_chat_model
 
     return init_chat_model(model, model_provider=provider, temperature=0)
