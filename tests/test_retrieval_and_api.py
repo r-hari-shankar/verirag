@@ -26,8 +26,10 @@ def test_bm25_store_ranks_lexical_matches():
 
 
 @pytest.fixture()
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
     # Ensure no real provider gets configured, then build a fresh app.
+    # chdir to an empty dir so a developer's local .env is not picked up.
+    monkeypatch.chdir(tmp_path)
     for key in ("ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY", "LLM_MODEL"):
         monkeypatch.delenv(key, raising=False)
     import importlib
