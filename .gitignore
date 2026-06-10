@@ -5,3 +5,4 @@ __pycache__/
 .chroma/
 .env
 .DS_Store
+.claude/settings.local.json
